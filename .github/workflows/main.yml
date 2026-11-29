@@ -22,25 +22,27 @@ jobs:
         run: chmod +x gradlew
 
       # Явно указываем путь к кэшу и принудительно скачиваем манифест
-      - name: Force download correct version_manifest.json
+      - name: Force download minecraft version info
         run: |
           CACHE_DIR="$HOME/.gradle/caches/fabric-loom"
-          mkdir -p "$CACHE_DIR"
+          MANIFEST="$CACHE_DIR/version_manifest.json"
           
-          # Скачиваем с URL, который использует Loom 0.8.4
-          curl -L -o "$CACHE_DIR/version_manifest.json" https://launchermeta.mojang.com/mc/game/version_manifest.json
+          # Извлекаем URL для 1.16.5 из манифеста (простой grep + sed)
+          VERSION_URL=$(grep -o '"url":"[^"]*1\.16\.5\.json"' "$MANIFEST" | head -1 | sed 's/"url":"//;s/"//')
           
-          # Проверяем, что это JSON и что в нём есть 1.16.5
-          if head -c 1 "$CACHE_DIR/version_manifest.json" | grep -q '{'; then
-            echo "✅ Manifest is valid JSON"
-            if grep -q '"1.16.5"' "$CACHE_DIR/version_manifest.json"; then
-              echo "✅ Manifest contains 1.16.5"
-            else
-              echo "❌ Manifest does NOT contain 1.16.5!"
-              exit 1
-            fi
+          if [ -z "$VERSION_URL" ]; then
+            echo "❌ Could not find URL for 1.16.5 in manifest"
+            exit 1
+          fi
+          
+          echo "Downloading version info from: $VERSION_URL"
+          curl -L -o "$CACHE_DIR/minecraft-1.16.5-info.json" "$VERSION_URL"
+          
+          # Проверяем
+          if head -c 1 "$CACHE_DIR/minecraft-1.16.5-info.json" | grep -q '{'; then
+            echo "✅ Version info is valid JSON"
           else
-            echo "❌ Manifest is NOT JSON!"
+            echo "❌ Version info is NOT JSON!"
             exit 1
           fi
 
