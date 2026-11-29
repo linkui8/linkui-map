@@ -22,12 +22,10 @@ jobs:
         run: chmod +x gradlew
 
       # НОВЫЙ ШАГ: Удаляем повреждённый кэш манифеста версий
-      - name: Clear corrupted Loom cache
+      - name: Clear corrupted version manifest
         run: |
-          rm -rf ~/.gradle/caches/fabric-loom
-          rm -rf ~/.gradle/caches/modules-2/files-2.1/net.fabricmc
-          echo "Cache cleared"
-
+          find /home/runner/.gradle/caches/fabric-loom -name "version_manifest.json" -delete 2>/dev/null || true
+          echo "Deleted version_manifest.json if it existed"
       - name: Build with Gradle
         run: ./gradlew build --no-daemon
 
