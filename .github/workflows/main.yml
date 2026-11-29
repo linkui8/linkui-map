@@ -25,7 +25,8 @@ jobs:
       - name: Clear corrupted Loom cache
         run: |
           rm -rf ~/.gradle/caches/fabric-loom
-          echo "Cleared fabric-loom cache"
+          rm -rf ~/.gradle/caches/modules-2/files-2.1/net.fabricmc
+          echo "Cache cleared"
 
       - name: Build with Gradle
         run: ./gradlew build --no-daemon
