@@ -9,6 +9,7 @@ import net.minecraft.client.render.VertexFormats;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.text.LiteralText;
 import net.minecraft.util.math.Matrix4f;
+import net.minecraft.util.math.BlockPos;
 
 import java.util.Map;
 
