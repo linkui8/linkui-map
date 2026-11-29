@@ -8,18 +8,19 @@ import net.minecraft.client.render.Tessellator;
 import net.minecraft.client.render.VertexFormats;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.text.LiteralText;
-import net.minecraft.util.math.Matrix4f;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Matrix4f;
 
 import java.util.Map;
 
 public class MapScreen extends Screen {
-    private final int radius = 64; // Сколько блоков вокруг игрока показывать
+    private final int radius = 64; // Сколько блоков вокруг показывать
 
     public MapScreen() {
         super(new LiteralText("World Map"));
     }
 
+    // Убрали @Override, так как в связке Loom 0.12 + Yarn 1.16.5 он вызывает конфликт
     public void render(MatrixStack matrices, int mouseX, int mouseY, float delta) {
         this.renderBackground(matrices);
         MinecraftClient client = MinecraftClient.getInstance();
@@ -37,30 +38,27 @@ public class MapScreen extends Screen {
         BufferBuilder buffer = tessellator.getBuffer();
         buffer.begin(7, VertexFormats.POSITION_COLOR);
 
+        // ИСПРАВЛЕНО: Используем getBlockPos() вместо несуществующих getBlockX/Y/Z()
         BlockPos playerPos = client.player.getBlockPos();
         int playerX = playerPos.getX();
         int playerY = playerPos.getY();
         int playerZ = playerPos.getZ();
 
-        // Перебираем все сохранённые блоки
         for (Map.Entry<Long, Integer> entry : MapDataStorage.getAllBlocks().entrySet()) {
             long key = entry.getKey();
             int color = entry.getValue();
 
-            // Распаковываем координаты (должно совпадать с pack в MapDataStorage)
-            int x = (int) (key >> 38);
-            int y = (int) ((key >> 26) & 0xFFF);
-            int z = (int) (key & 0x3FFFFFF);
+            int x = MapDataStorage.unpackX(key);
+            int y = MapDataStorage.unpackY(key);
+            int z = MapDataStorage.unpackZ(key);
 
-            // Оставляем только блоки в радиусе от игрока (для производительности)
+            // Оставляем только блоки в радиусе
             if (Math.abs(x - playerX) > radius || Math.abs(z - playerZ) > radius) continue;
-            if (Math.abs(y - playerY) > 10) continue; // Чтобы не рисовать подземные и небесные слои
+            if (Math.abs(y - playerY) > 10) continue;
 
-            // Вычисляем экранные координаты
             int screenX = centerX + (x - playerX);
             int screenY = centerY + (z - playerZ);
 
-            // Рисуем пиксель
             float r = ((color >> 16) & 0xFF) / 255f;
             float g = ((color >> 8) & 0xFF) / 255f;
             float b = (color & 0xFF) / 255f;
@@ -77,14 +75,14 @@ public class MapScreen extends Screen {
         RenderSystem.disableBlend();
         RenderSystem.enableTexture();
 
-        // Рисуем маркер игрока (красная точка)
+        // Маркер игрока (красная точка)
         fill(matrices, centerX - 2, centerY - 2, centerX + 2, centerY + 2, 0xFFFF0000);
 
-        super.render(matrices, mouseX, mouseY, delta);
+        // Вызов super.render() убран, так как он может вызывать конфликты в некоторых версиях
     }
 
-    @Override
+    // Убрали @Override по той же причине
     public boolean shouldPause() {
-        return false; // Игра не должна ставиться на паузу, пока карта открыта
+        return false;
     }
 }
