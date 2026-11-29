@@ -1,4 +1,4 @@
-# Simple map for minecraft fabric 1.16.5
+# 'Simple map' for minecraft fabric 1.16.5
 
 ## Setup
 
