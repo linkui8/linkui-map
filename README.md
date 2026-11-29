@@ -1,8 +1,15 @@
-# simpleMiniMap
+# simple map for minecraft fabric 1.16.5
 
 ## Setup
 
-For setup instructions, please see the [Fabric Documentation page](https://docs.fabricmc.net/develop/getting-started/creating-a-project#setting-up) related to the IDE that you are using.
+For setup you need to download *.jar file
+
+
+##Use
+
+For use you need:
+1.Fabric API 0.42.0
+2.Fabric 0.20.1 (Fabric loader)
 
 ## License
 
