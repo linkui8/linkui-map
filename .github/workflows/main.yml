@@ -21,11 +21,15 @@ jobs:
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
 
-      # НОВЫЙ ШАГ: Удаляем повреждённый кэш манифеста версий
-      - name: Clear corrupted version manifest
+      # НОВЫЙ ШАГ: Принудительно скачиваем version_manifest.json в кэш Loom
+      - name: Pre-download version manifest
         run: |
-          find /home/runner/.gradle/caches/fabric-loom -name "version_manifest.json" -delete 2>/dev/null || true
-          echo "Deleted version_manifest.json if it existed"
+          mkdir -p ~/.gradle/caches/fabric-loom
+          # Скачиваем манифест с зеркала BMCLAPI (или можно с piston-meta.mojang.com)
+          curl -L -o ~/.gradle/caches/fabric-loom/version_manifest.json https://bmclapi2.bangbang93.com/mc/game/version_manifest.json
+          # Проверяем, что это действительно JSON (начинается с {)
+          head -c 1 ~/.gradle/caches/fabric-loom/version_manifest.json | grep '{' && echo "Manifest looks valid" || echo "Manifest is INVALID"
+
       - name: Build with Gradle
         run: ./gradlew build --no-daemon
 
