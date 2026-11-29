@@ -21,31 +21,6 @@ jobs:
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
 
-      # Явно указываем путь к кэшу и принудительно скачиваем манифест
-      - name: Force download minecraft version info
-        run: |
-          CACHE_DIR="$HOME/.gradle/caches/fabric-loom"
-          MANIFEST="$CACHE_DIR/version_manifest.json"
-          
-          # Извлекаем URL для 1.16.5 из манифеста (простой grep + sed)
-          VERSION_URL=$(grep -o '"url":"[^"]*1\.16\.5\.json"' "$MANIFEST" | head -1 | sed 's/"url":"//;s/"//')
-          
-          if [ -z "$VERSION_URL" ]; then
-            echo "❌ Could not find URL for 1.16.5 in manifest"
-            exit 1
-          fi
-          
-          echo "Downloading version info from: $VERSION_URL"
-          curl -L -o "$CACHE_DIR/minecraft-1.16.5-info.json" "$VERSION_URL"
-          
-          # Проверяем
-          if head -c 1 "$CACHE_DIR/minecraft-1.16.5-info.json" | grep -q '{'; then
-            echo "✅ Version info is valid JSON"
-          else
-            echo "❌ Version info is NOT JSON!"
-            exit 1
-          fi
-
       - name: Build with Gradle
         run: ./gradlew build --no-daemon
 
