@@ -18,7 +18,7 @@ dependencies {
 
     // БЫЛО: modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
     // СТАЛО: используем старое имя артефакта "fabric"
-    modImplementation "net.fabricmc.fabric-api:fabric:${project.fabric_api_version}"
+    modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
 }
 
 processResources {
