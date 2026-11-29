@@ -19,7 +19,6 @@ public class MapScreen extends Screen {
         super(new LiteralText("World Map"));
     }
 
-    @Override
     public void render(MatrixStack matrices, int mouseX, int mouseY, float delta) {
         this.renderBackground(matrices);
         MinecraftClient client = MinecraftClient.getInstance();
