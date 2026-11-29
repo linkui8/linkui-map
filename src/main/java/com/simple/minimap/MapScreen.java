@@ -37,9 +37,10 @@ public class MapScreen extends Screen {
         BufferBuilder buffer = tessellator.getBuffer();
         buffer.begin(7, VertexFormats.POSITION_COLOR);
 
-        int playerX = client.player.getBlockX();
-        int playerY = client.player.getBlockY();
-        int playerZ = client.player.getBlockZ();
+        BlockPos playerPos = client.player.getBlockPos();
+        int playerX = playerPos.getX();
+        int playerY = playerPos.getY();
+        int playerZ = playerPos.getZ();
 
         // Перебираем все сохранённые блоки
         for (Map.Entry<Long, Integer> entry : MapDataStorage.getAllBlocks().entrySet()) {
