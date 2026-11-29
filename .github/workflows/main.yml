@@ -22,21 +22,25 @@ jobs:
         run: chmod +x gradlew
 
       # Явно указываем путь к кэшу и принудительно скачиваем манифест
-      - name: Force download valid version_manifest.json
+      - name: Force download correct version_manifest.json
         run: |
           CACHE_DIR="$HOME/.gradle/caches/fabric-loom"
           mkdir -p "$CACHE_DIR"
-          echo "Cache dir: $CACHE_DIR"
-          # Скачиваем напрямую с официального Mojang (GitHub имеет доступ)
-          curl -L -o "$CACHE_DIR/version_manifest.json" https://piston-meta.mojang.com/mc/game/version_manifest.json
-          # Проверяем, что скачался JSON
-          echo "First 100 chars of manifest:"
-          head -c 100 "$CACHE_DIR/version_manifest.json"
-          echo ""
+          
+          # Скачиваем с URL, который использует Loom 0.8.4
+          curl -L -o "$CACHE_DIR/version_manifest.json" https://launchermeta.mojang.com/mc/game/version_manifest.json
+          
+          # Проверяем, что это JSON и что в нём есть 1.16.5
           if head -c 1 "$CACHE_DIR/version_manifest.json" | grep -q '{'; then
             echo "✅ Manifest is valid JSON"
+            if grep -q '"1.16.5"' "$CACHE_DIR/version_manifest.json"; then
+              echo "✅ Manifest contains 1.16.5"
+            else
+              echo "❌ Manifest does NOT contain 1.16.5!"
+              exit 1
+            fi
           else
-            echo "❌ Manifest is NOT JSON! Aborting."
+            echo "❌ Manifest is NOT JSON!"
             exit 1
           fi
 
