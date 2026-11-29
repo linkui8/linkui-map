@@ -30,7 +30,7 @@ public class ChunkScanner {
                     BlockState state = client.world.getBlockState(pos);
                     if (state.isAir()) continue;
 
-                    int color = state.getBlock().getDefaultState().getMapColor(client.world, pos).color;
+                    int color = state.getMaterial().getColor();
                     color = 0xFF000000 | color;
                     MapDataStorage.setBlockColor(pos.getX(), pos.getY(), pos.getZ(), color);
                 }
