@@ -21,16 +21,16 @@ jobs:
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
 
-      # Принудительно скачиваем version_manifest.json напрямую с Mojang
-      - name: Pre-download version manifest
+      # Удаляем ОБА возможных кэша Loom
+      - name: Clear ALL Loom caches
         run: |
-          mkdir -p ~/.gradle/caches/fabric-loom
-          curl -L -o ~/.gradle/caches/fabric-loom/version_manifest.json https://piston-meta.mojang.com/mc/game/version_manifest.json
-          # Проверяем, что скачался валидный JSON (начинается с '{')
-          head -c 1 ~/.gradle/caches/fabric-loom/version_manifest.json | grep '{' && echo "Manifest looks valid" || echo "Manifest is INVALID"
+          rm -rf ~/.gradle/caches/fabric-loom
+          rm -rf .gradle/loom-cache
+          echo "Cleared all Loom caches"
 
-      - name: Build with Gradle
-        run: ./gradlew build --no-daemon
+      # Запускаем сборку с принудительным обновлением зависимостей
+      - name: Build with Gradle (force refresh)
+        run: ./gradlew build --no-daemon --refresh-dependencies
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
