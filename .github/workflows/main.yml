@@ -21,13 +21,12 @@ jobs:
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
 
-      # НОВЫЙ ШАГ: Принудительно скачиваем version_manifest.json в кэш Loom
+      # Принудительно скачиваем version_manifest.json напрямую с Mojang
       - name: Pre-download version manifest
         run: |
           mkdir -p ~/.gradle/caches/fabric-loom
-          # Скачиваем манифест с зеркала BMCLAPI (или можно с piston-meta.mojang.com)
-          curl -L -o ~/.gradle/caches/fabric-loom/version_manifest.json https://bmclapi2.bangbang93.com/mc/game/version_manifest.json
-          # Проверяем, что это действительно JSON (начинается с {)
+          curl -L -o ~/.gradle/caches/fabric-loom/version_manifest.json https://piston-meta.mojang.com/mc/game/version_manifest.json
+          # Проверяем, что скачался валидный JSON (начинается с '{')
           head -c 1 ~/.gradle/caches/fabric-loom/version_manifest.json | grep '{' && echo "Manifest looks valid" || echo "Manifest is INVALID"
 
       - name: Build with Gradle
