@@ -1,9 +1,9 @@
 name: Build Fabric Mod
 
 on:
-  workflow_dispatch:  # Позволяет запускать сборку вручную кнопкой
+  workflow_dispatch:
   push:
-    branches: [ main, master ]  # Автоматический запуск при пуше в главную ветку
+    branches: [ main, master ]
 
 jobs:
   build:
@@ -12,17 +12,17 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Set up Java 8
+      - name: Set up Java 17 for Gradle
         uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
-          java-version: '8'  # Для Minecraft 1.16.5 нужна именно Java 8
+          java-version: '17'  # Gradle 8+ требует Java 17
 
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
 
       - name: Build with Gradle
-        run: ./gradlew build
+        run: ./gradlew build --no-daemon
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
