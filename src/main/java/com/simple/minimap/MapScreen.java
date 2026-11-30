@@ -115,7 +115,7 @@ public class MapScreen extends Screen {
             int worldX = cameraX + (mouseX - centerX) / zoomLevel;
             int worldZ = cameraZ + (mouseY - centerY) / zoomLevel;
             String coordText = "X: " + worldX + " Z: " + worldZ;
-            this.font.drawWithShadow(matrices, coordText, mapLeft + 5, mapBottom - 15, 0xFFFFFF);
+            this.textRenderer.drawWithShadow(matrices, coordText, mapLeft + 5, mapBottom - 15, 0xFFFFFF);
         }
     }
 
