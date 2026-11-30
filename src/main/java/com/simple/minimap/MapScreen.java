@@ -15,12 +15,11 @@ import org.lwjgl.glfw.GLFW;
 import java.util.Map;
 
 public class MapScreen extends Screen {
-    private final int radius = 64;
     private int cameraX;
     private int cameraZ;
     private boolean isDragging = false;
-    private double lastMouseX, lastMouseY;
     private boolean initialized = false;
+    private final int margin = 20;
 
     public MapScreen() {
         super(new LiteralText("World Map"));
@@ -39,6 +38,13 @@ public class MapScreen extends Screen {
 
         int centerX = this.width / 2;
         int centerY = this.height / 2;
+
+        int mapLeft = margin;
+        int mapTop = margin;
+        int mapRight = this.width - margin;
+        int mapBottom = this.height - margin;
+
+        fill(matrices, mapLeft, mapTop, mapRight, mapBottom, 0xFF1A1A1A);
 
         RenderSystem.disableTexture();
         RenderSystem.enableBlend();
@@ -62,11 +68,12 @@ public class MapScreen extends Screen {
             int y = MapDataStorage.unpackY(key);
             int z = MapDataStorage.unpackZ(key);
 
-            if (Math.abs(x - cameraX) > radius || Math.abs(z - cameraZ) > radius) continue;
             if (Math.abs(y - playerY) > 10) continue;
 
             int screenX = centerX + (x - cameraX);
             int screenY = centerY + (z - cameraZ);
+
+            if (screenX < mapLeft || screenX > mapRight || screenY < mapTop || screenY > mapBottom) continue;
 
             float r = ((color >> 16) & 0xFF) / 255f;
             float g = ((color >> 8) & 0xFF) / 255f;
@@ -86,15 +93,21 @@ public class MapScreen extends Screen {
 
         int playerScreenX = centerX + (playerX - cameraX);
         int playerScreenY = centerY + (playerZ - cameraZ);
-        fill(matrices, playerScreenX - 2, playerScreenY - 2, playerScreenX + 2, playerScreenY + 2, 0xFFFF0000);
+        if (playerScreenX >= mapLeft && playerScreenX <= mapRight && playerScreenY >= mapTop && playerScreenY <= mapBottom) {
+            fill(matrices, playerScreenX - 2, playerScreenY - 2, playerScreenX + 2, playerScreenY + 2, 0xFFFF0000);
+        }
+
+        int borderColor = 0xFFAAAAAA;
+        fill(matrices, mapLeft - 2, mapTop - 2, mapRight + 2, mapTop, borderColor);
+        fill(matrices, mapLeft - 2, mapBottom, mapRight + 2, mapBottom + 2, borderColor);
+        fill(matrices, mapLeft - 2, mapTop, mapLeft, mapBottom, borderColor);
+        fill(matrices, mapRight, mapTop, mapRight + 2, mapBottom, borderColor);
     }
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
         if (button == 0) {
             isDragging = true;
-            lastMouseX = mouseX;
-            lastMouseY = mouseY;
             return true;
         }
         return super.mouseClicked(mouseX, mouseY, button);
