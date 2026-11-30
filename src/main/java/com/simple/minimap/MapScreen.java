@@ -31,10 +31,9 @@ public class MapScreen extends Screen {
         MinecraftClient client = MinecraftClient.getInstance();
         if (client.player == null) return;
 
-        // Инициализация камеры при первом открытии
         if (!initialized) {
-            cameraX = client.player.getBlockX();
-            cameraZ = client.player.getBlockZ();
+            cameraX = client.player.getBlockPos().getX();
+            cameraZ = client.player.getBlockPos().getZ();
             initialized = true;
         }
 
@@ -63,11 +62,9 @@ public class MapScreen extends Screen {
             int y = MapDataStorage.unpackY(key);
             int z = MapDataStorage.unpackZ(key);
 
-            // Оставляем только блоки в радиусе от КАМЕРЫ (а не от игрока)
             if (Math.abs(x - cameraX) > radius || Math.abs(z - cameraZ) > radius) continue;
             if (Math.abs(y - playerY) > 10) continue;
 
-            // Рисуем относительно камеры
             int screenX = centerX + (x - cameraX);
             int screenY = centerY + (z - cameraZ);
 
@@ -87,7 +84,6 @@ public class MapScreen extends Screen {
         RenderSystem.disableBlend();
         RenderSystem.enableTexture();
 
-        // Маркер игрока (красная точка) относительно камеры
         int playerScreenX = centerX + (playerX - cameraX);
         int playerScreenY = centerY + (playerZ - cameraZ);
         fill(matrices, playerScreenX - 2, playerScreenY - 2, playerScreenX + 2, playerScreenY + 2, 0xFFFF0000);
@@ -95,7 +91,7 @@ public class MapScreen extends Screen {
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        if (button == 0) { // Левая кнопка мыши
+        if (button == 0) {
             isDragging = true;
             lastMouseX = mouseX;
             lastMouseY = mouseY;
@@ -127,14 +123,13 @@ public class MapScreen extends Screen {
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
         MinecraftClient client = MinecraftClient.getInstance();
         if (keyCode == GLFW.GLFW_KEY_M) {
-            client.setScreen(null); // Закрыть карту по M
+            client.openScreen(null);
             return true;
         }
         if (keyCode == GLFW.GLFW_KEY_R) {
-            // Вернуться к игроку
             if (client.player != null) {
-                cameraX = client.player.getBlockX();
-                cameraZ = client.player.getBlockZ();
+                cameraX = client.player.getBlockPos().getX();
+                cameraZ = client.player.getBlockPos().getZ();
             }
             return true;
         }
