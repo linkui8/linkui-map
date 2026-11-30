@@ -42,21 +42,22 @@ public class ChunkScanner {
         try {
             BakedModel model = client.getBlockRenderManager().getModel(state);
             Sprite sprite = model.getSprite();
-            NativeImage image = sprite.getAtlas().getSpriteAtlasTexture().getImage();
             
-            int x0 = sprite.getX();
-            int y0 = sprite.getY();
-            int width = sprite.getWidth();
-            int height = sprite.getHeight();
-
+            // В 1.16.5 поле images хранит NativeImage[] (обычно один элемент)
+            NativeImage image = sprite.images[0];
+            
+            int width = image.getWidth();
+            int height = image.getHeight();
+            
             long r = 0, g = 0, b = 0;
             int count = 0;
 
-            for (int x = x0; x < x0 + width; x++) {
-                for (int y = y0; y < y0 + height; y++) {
+            // Усредняем весь спрайт целиком
+            for (int x = 0; x < width; x++) {
+                for (int y = 0; y < height; y++) {
                     int pixel = image.getPixelColor(x, y);
                     int alpha = (pixel >> 24) & 0xFF;
-                    if (alpha < 128) continue;
+                    if (alpha < 128) continue; // Игнорируем прозрачные пиксели
                     
                     r += (pixel >> 16) & 0xFF;
                     g += (pixel >> 8) & 0xFF;
@@ -73,6 +74,7 @@ public class ChunkScanner {
             
             return 0xFF000000 | (avgR << 16) | (avgG << 8) | avgB;
         } catch (Exception e) {
+            // Запасной вариант, если текстура недоступна
             return 0xFF000000 | state.getMaterial().getColor().color;
         }
     }
