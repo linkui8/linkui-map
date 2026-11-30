@@ -15,7 +15,7 @@
 	"icon": "assets/simpleminimap/icon.png",
 	"environment": "client",
 	"entrypoints": {
-		"main": [
+		"client": [
 			"com.simple.minimap.SimpleMiniMap"
 		]
 	},
