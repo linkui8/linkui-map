@@ -20,6 +20,7 @@ public class MapScreen extends Screen {
     private boolean isDragging = false;
     private boolean initialized = false;
     private final int margin = 20;
+    private int zoomLevel = 1; // 1 = обычный масштаб, 2 = x2, 3 = x3 и т.д.
 
     public MapScreen() {
         super(new LiteralText("World Map"));
@@ -44,6 +45,7 @@ public class MapScreen extends Screen {
         int mapRight = this.width - margin;
         int mapBottom = this.height - margin;
 
+        // Фон (туман войны)
         fill(matrices, mapLeft, mapTop, mapRight, mapBottom, 0xFF1A1A1A);
 
         RenderSystem.disableTexture();
@@ -70,8 +72,9 @@ public class MapScreen extends Screen {
 
             if (Math.abs(y - playerY) > 10) continue;
 
-            int screenX = centerX + (x - cameraX);
-            int screenY = centerY + (z - cameraZ);
+            // Применяем зум: координаты умножаются на zoomLevel
+            int screenX = centerX + (x - cameraX) * zoomLevel;
+            int screenY = centerY + (z - cameraZ) * zoomLevel;
 
             if (screenX < mapLeft || screenX > mapRight || screenY < mapTop || screenY > mapBottom) continue;
 
@@ -80,9 +83,10 @@ public class MapScreen extends Screen {
             float b = (color & 0xFF) / 255f;
             float a = ((color >> 24) & 0xFF) / 255f;
 
-            buffer.vertex(matrix, screenX, screenY + 1, 0).color(r, g, b, a).next();
-            buffer.vertex(matrix, screenX + 1, screenY + 1, 0).color(r, g, b, a).next();
-            buffer.vertex(matrix, screenX + 1, screenY, 0).color(r, g, b, a).next();
+            // Рисуем квадрат размером с zoomLevel (чтобы при увеличении блоки не были точками)
+            buffer.vertex(matrix, screenX, screenY + zoomLevel, 0).color(r, g, b, a).next();
+            buffer.vertex(matrix, screenX + zoomLevel, screenY + zoomLevel, 0).color(r, g, b, a).next();
+            buffer.vertex(matrix, screenX + zoomLevel, screenY, 0).color(r, g, b, a).next();
             buffer.vertex(matrix, screenX, screenY, 0).color(r, g, b, a).next();
         }
 
@@ -91,17 +95,28 @@ public class MapScreen extends Screen {
         RenderSystem.disableBlend();
         RenderSystem.enableTexture();
 
-        int playerScreenX = centerX + (playerX - cameraX);
-        int playerScreenY = centerY + (playerZ - cameraZ);
+        // Маркер игрока
+        int playerScreenX = centerX + (playerX - cameraX) * zoomLevel;
+        int playerScreenY = centerY + (playerZ - cameraZ) * zoomLevel;
         if (playerScreenX >= mapLeft && playerScreenX <= mapRight && playerScreenY >= mapTop && playerScreenY <= mapBottom) {
             fill(matrices, playerScreenX - 2, playerScreenY - 2, playerScreenX + 2, playerScreenY + 2, 0xFFFF0000);
         }
 
+        // Рамка карты
         int borderColor = 0xFFAAAAAA;
         fill(matrices, mapLeft - 2, mapTop - 2, mapRight + 2, mapTop, borderColor);
         fill(matrices, mapLeft - 2, mapBottom, mapRight + 2, mapBottom + 2, borderColor);
         fill(matrices, mapLeft - 2, mapTop, mapLeft, mapBottom, borderColor);
         fill(matrices, mapRight, mapTop, mapRight + 2, mapBottom, borderColor);
+
+        // Координаты под курсором
+        if (mouseX >= mapLeft && mouseX <= mapRight && mouseY >= mapTop && mouseY <= mapBottom) {
+            // Преобразуем экранные координаты в мировые
+            int worldX = cameraX + (mouseX - centerX) / zoomLevel;
+            int worldZ = cameraZ + (mouseY - centerY) / zoomLevel;
+            String coordText = "X: " + worldX + " Z: " + worldZ;
+            this.font.drawWithShadow(matrices, coordText, mapLeft + 5, mapBottom - 15, 0xFFFFFF);
+        }
     }
 
     @Override
@@ -125,11 +140,23 @@ public class MapScreen extends Screen {
     @Override
     public boolean mouseDragged(double mouseX, double mouseY, int button, double deltaX, double deltaY) {
         if (isDragging) {
-            cameraX -= (int) deltaX;
-            cameraZ -= (int) deltaY;
+            // Учитываем зум при перемещении камеры
+            cameraX -= (int) (deltaX / zoomLevel);
+            cameraZ -= (int) (deltaY / zoomLevel);
             return true;
         }
         return super.mouseDragged(mouseX, mouseY, button, deltaX, deltaY);
+    }
+
+    @Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double amount) {
+        // amount > 0 — колёсико вверх (приблизить), amount < 0 — вниз (отдалить)
+        if (amount > 0) {
+            zoomLevel = Math.min(zoomLevel + 1, 10); // Максимум 10x
+        } else if (amount < 0) {
+            zoomLevel = Math.max(zoomLevel - 1, 1); // Минимум 1x
+        }
+        return true;
     }
 
     @Override
