@@ -2,6 +2,7 @@
 	"schemaVersion": 1,
 	"id": "simpleminimap",
 	"version": "${version}",
+	"accessWidener": "simpleminimap.accesswidener"
 	"name": "simpleMiniMap",
 	"description": "This is an example description! Tell everyone what your mod is about!",
 	"authors": [
