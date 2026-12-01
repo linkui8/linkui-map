@@ -1,4 +1,4 @@
-accessWidener v1 named
+accessWidener v1 intermediary
 
 # Поле images в Sprite (для доступа к NativeImage)
 accessible field net/minecraft/client/texture/Sprite images [Lnet/minecraft/client/texture/NativeImage;
