@@ -1,0 +1,7 @@
+accessWidener v1 named
+
+# Поле images в Sprite (для доступа к NativeImage)
+accessible field net/minecraft/client/texture/Sprite images [Lnet/minecraft/client/texture/NativeImage;
+
+# Метод getPixelColor в NativeImage (для чтения цвета пикселя)
+accessible method net/minecraft/client/texture/NativeImage getPixelColor (II)I
