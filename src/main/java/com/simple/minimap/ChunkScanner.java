@@ -22,15 +22,13 @@ public class ChunkScanner {
 
         for (int dx = -radius; dx <= radius; dx++) {
             for (int dz = -radius; dz <= radius; dz++) {
-                // Проверка расстояния (круг)
                 if (dx * dx + dz * dz > radius * radius) continue;
 
-                // Ищем верхний блок в этой колонке.
-                // Начинаем с высоты playerY + 20 (чтобы видеть холмы) и идём вниз до playerY - 20.
                 BlockPos topPos = null;
                 BlockState topState = null;
 
-                for (int dy = 100; dy >= -30; dy--) {
+                // Сканируем от playerY + 200 вниз до playerY - 100
+                for (int dy = 200; dy >= -100; dy--) {
                     BlockPos checkPos = new BlockPos(playerPos.getX() + dx, playerY + dy, playerPos.getZ() + dz);
                     BlockState state = client.world.getBlockState(checkPos);
                     if (!state.isAir()) {
@@ -41,14 +39,12 @@ public class ChunkScanner {
                 }
 
                 if (topPos == null || topState == null) continue;
-
-                // Если блок уже сохранён — пропускаем
                 if (MapDataStorage.getBlockColor(topPos.getX(), topPos.getY(), topPos.getZ()) != null) continue;
 
-                // Получаем цвет
+                // Базовый цвет — MapColor (для песка, камня, портала и т.д.)
                 int color = topState.getMaterial().getColor().color;
 
-                // Для травы и листвы берём цвет биома
+                // Для травы и листвы — цвет биома
                 if (topState.getBlock() == Blocks.GRASS_BLOCK ||
                     topState.getBlock() == Blocks.GRASS ||
                     topState.getBlock() == Blocks.TALL_GRASS ||
