@@ -1,10 +1,8 @@
 package com.simple.minimap;
 
 import net.minecraft.block.BlockState;
+import net.minecraft.block.Blocks;
 import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.render.model.BakedModel;
-import net.minecraft.client.texture.NativeImage;
-import net.minecraft.client.texture.Sprite;
 import net.minecraft.util.math.BlockPos;
 
 public class ChunkScanner {
@@ -31,51 +29,24 @@ public class ChunkScanner {
                     BlockState state = client.world.getBlockState(pos);
                     if (state.isAir()) continue;
 
-                    int color = getAverageColor(client, state);
+                    int color = state.getMaterial().getColor().color;
+
+                    if (state.getBlock() == Blocks.GRASS_BLOCK || 
+                        state.getBlock() == Blocks.GRASS || 
+                        state.getBlock() == Blocks.TALL_GRASS ||
+                        state.getBlock() == Blocks.FERN ||
+                        state.getBlock() == Blocks.OAK_LEAVES) {
+                        
+                        int biomeColor = client.getBlockColors().getColor(state, client.world, pos, 0);
+                        if (biomeColor != -1) {
+                            color = biomeColor;
+                        }
+                    }
+                    
+                    color = 0xFF000000 | color;
                     MapDataStorage.setBlockColor(pos.getX(), pos.getY(), pos.getZ(), color);
                 }
             }
-        }
-    }
-
-    private static int getAverageColor(MinecraftClient client, BlockState state) {
-        try {
-            BakedModel model = client.getBlockRenderManager().getModel(state);
-            Sprite sprite = model.getSprite();
-            
-            // В 1.16.5 поле images хранит NativeImage[] (обычно один элемент)
-            NativeImage image = sprite.images[0];
-            
-            int width = image.getWidth();
-            int height = image.getHeight();
-            
-            long r = 0, g = 0, b = 0;
-            int count = 0;
-
-            // Усредняем весь спрайт целиком
-            for (int x = 0; x < width; x++) {
-                for (int y = 0; y < height; y++) {
-                    int pixel = image.getPixelColor(x, y);
-                    int alpha = (pixel >> 24) & 0xFF;
-                    if (alpha < 128) continue; // Игнорируем прозрачные пиксели
-                    
-                    r += (pixel >> 16) & 0xFF;
-                    g += (pixel >> 8) & 0xFF;
-                    b += pixel & 0xFF;
-                    count++;
-                }
-            }
-
-            if (count == 0) return 0xFFFFFFFF;
-            
-            int avgR = (int) (r / count);
-            int avgG = (int) (g / count);
-            int avgB = (int) (b / count);
-            
-            return 0xFF000000 | (avgR << 16) | (avgG << 8) | avgB;
-        } catch (Exception e) {
-            // Запасной вариант, если текстура недоступна
-            return 0xFF000000 | state.getMaterial().getColor().color;
         }
     }
 }
