@@ -10,7 +10,7 @@ public class ChunkScanner {
 
     public static void tick() {
         tickCounter++;
-        if (tickCounter < 10) return;
+        if (tickCounter < 20) return;
         tickCounter = 0;
 
         MinecraftClient client = MinecraftClient.getInstance();
@@ -25,11 +25,12 @@ public class ChunkScanner {
                 // Проверка расстояния (круг)
                 if (dx * dx + dz * dz > radius * radius) continue;
 
-                // Ищем верхний блок в этой колонке, начиная чуть выше игрока и вниз
+                // Ищем верхний блок в этой колонке.
+                // Начинаем с высоты playerY + 20 (чтобы видеть холмы) и идём вниз до playerY - 20.
                 BlockPos topPos = null;
                 BlockState topState = null;
 
-                for (int dy = 10; dy >= -20; dy--) {
+                for (int dy = 100; dy >= -30; dy--) {
                     BlockPos checkPos = new BlockPos(playerPos.getX() + dx, playerY + dy, playerPos.getZ() + dz);
                     BlockState state = client.world.getBlockState(checkPos);
                     if (!state.isAir()) {
