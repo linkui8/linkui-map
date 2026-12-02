@@ -18,34 +18,50 @@ public class ChunkScanner {
 
         BlockPos playerPos = client.player.getBlockPos();
         int radius = 30;
+        int playerY = playerPos.getY();
 
         for (int dx = -radius; dx <= radius; dx++) {
             for (int dz = -radius; dz <= radius; dz++) {
-                for (int dy = -5; dy <= 5; dy++) {
-                    BlockPos pos = playerPos.add(dx, dy, dz);
-                    if (playerPos.getSquaredDistance(pos) > radius * radius) continue;
-                    if (MapDataStorage.getBlockColor(pos.getX(), pos.getY(), pos.getZ()) != null) continue;
+                // Проверка расстояния (круг)
+                if (dx * dx + dz * dz > radius * radius) continue;
 
-                    BlockState state = client.world.getBlockState(pos);
-                    if (state.isAir()) continue;
+                // Ищем верхний блок в этой колонке, начиная чуть выше игрока и вниз
+                BlockPos topPos = null;
+                BlockState topState = null;
 
-                    int color = state.getMaterial().getColor().color;
-
-                    if (state.getBlock() == Blocks.GRASS_BLOCK || 
-                        state.getBlock() == Blocks.GRASS || 
-                        state.getBlock() == Blocks.TALL_GRASS ||
-                        state.getBlock() == Blocks.FERN ||
-                        state.getBlock() == Blocks.OAK_LEAVES) {
-                        
-                        int biomeColor = client.getBlockColors().getColor(state, client.world, pos, 0);
-                        if (biomeColor != -1) {
-                            color = biomeColor;
-                        }
+                for (int dy = 10; dy >= -20; dy--) {
+                    BlockPos checkPos = new BlockPos(playerPos.getX() + dx, playerY + dy, playerPos.getZ() + dz);
+                    BlockState state = client.world.getBlockState(checkPos);
+                    if (!state.isAir()) {
+                        topPos = checkPos;
+                        topState = state;
+                        break;
                     }
-                    
-                    color = 0xFF000000 | color;
-                    MapDataStorage.setBlockColor(pos.getX(), pos.getY(), pos.getZ(), color);
                 }
+
+                if (topPos == null || topState == null) continue;
+
+                // Если блок уже сохранён — пропускаем
+                if (MapDataStorage.getBlockColor(topPos.getX(), topPos.getY(), topPos.getZ()) != null) continue;
+
+                // Получаем цвет
+                int color = topState.getMaterial().getColor().color;
+
+                // Для травы и листвы берём цвет биома
+                if (topState.getBlock() == Blocks.GRASS_BLOCK ||
+                    topState.getBlock() == Blocks.GRASS ||
+                    topState.getBlock() == Blocks.TALL_GRASS ||
+                    topState.getBlock() == Blocks.FERN ||
+                    topState.getBlock() == Blocks.OAK_LEAVES) {
+
+                    int biomeColor = client.getBlockColors().getColor(topState, client.world, topPos, 0);
+                    if (biomeColor != -1) {
+                        color = biomeColor;
+                    }
+                }
+
+                color = 0xFF000000 | color;
+                MapDataStorage.setBlockColor(topPos.getX(), topPos.getY(), topPos.getZ(), color);
             }
         }
     }
