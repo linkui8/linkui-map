@@ -20,7 +20,7 @@ public class MapScreen extends Screen {
     private boolean isDragging = false;
     private boolean initialized = false;
     private final int margin = 20;
-    private int zoomLevel = 1; // 1 = обычный масштаб, 2 = x2, 3 = x3 и т.д.
+    private int zoomLevel = 1;
 
     public MapScreen() {
         super(new LiteralText("World Map"));
@@ -45,7 +45,6 @@ public class MapScreen extends Screen {
         int mapRight = this.width - margin;
         int mapBottom = this.height - margin;
 
-        // Фон (туман войны)
         fill(matrices, mapLeft, mapTop, mapRight, mapBottom, 0xFF1A1A1A);
 
         RenderSystem.disableTexture();
@@ -72,7 +71,6 @@ public class MapScreen extends Screen {
 
             if (Math.abs(y - playerY) > 10) continue;
 
-            // Применяем зум: координаты умножаются на zoomLevel
             int screenX = centerX + (x - cameraX) * zoomLevel;
             int screenY = centerY + (z - cameraZ) * zoomLevel;
 
@@ -83,7 +81,6 @@ public class MapScreen extends Screen {
             float b = (color & 0xFF) / 255f;
             float a = ((color >> 24) & 0xFF) / 255f;
 
-            // Рисуем квадрат размером с zoomLevel (чтобы при увеличении блоки не были точками)
             buffer.vertex(matrix, screenX, screenY + zoomLevel, 0).color(r, g, b, a).next();
             buffer.vertex(matrix, screenX + zoomLevel, screenY + zoomLevel, 0).color(r, g, b, a).next();
             buffer.vertex(matrix, screenX + zoomLevel, screenY, 0).color(r, g, b, a).next();
@@ -95,27 +92,63 @@ public class MapScreen extends Screen {
         RenderSystem.disableBlend();
         RenderSystem.enableTexture();
 
-        // Маркер игрока
+        // Маркер игрока — стрелка, поворачивающаяся за взглядом
         int playerScreenX = centerX + (playerX - cameraX) * zoomLevel;
         int playerScreenY = centerY + (playerZ - cameraZ) * zoomLevel;
         if (playerScreenX >= mapLeft && playerScreenX <= mapRight && playerScreenY >= mapTop && playerScreenY <= mapBottom) {
-            fill(matrices, playerScreenX - 2, playerScreenY - 2, playerScreenX + 2, playerScreenY + 2, 0xFFFF0000);
+            float yaw = client.player.yaw;
+            drawArrow(matrices, playerScreenX, playerScreenY, yaw, zoomLevel);
         }
 
-        // Рамка карты
         int borderColor = 0xFFAAAAAA;
         fill(matrices, mapLeft - 2, mapTop - 2, mapRight + 2, mapTop, borderColor);
         fill(matrices, mapLeft - 2, mapBottom, mapRight + 2, mapBottom + 2, borderColor);
         fill(matrices, mapLeft - 2, mapTop, mapLeft, mapBottom, borderColor);
         fill(matrices, mapRight, mapTop, mapRight + 2, mapBottom, borderColor);
 
-        // Координаты под курсором
         if (mouseX >= mapLeft && mouseX <= mapRight && mouseY >= mapTop && mouseY <= mapBottom) {
-            // Преобразуем экранные координаты в мировые
             int worldX = cameraX + (mouseX - centerX) / zoomLevel;
             int worldZ = cameraZ + (mouseY - centerY) / zoomLevel;
             String coordText = "X: " + worldX + " Z: " + worldZ;
             this.textRenderer.drawWithShadow(matrices, coordText, mapLeft + 5, mapBottom - 15, 0xFFFFFF);
+        }
+    }
+
+    private void drawArrow(MatrixStack matrices, int centerX, int centerY, float yaw, int size) {
+        // Стрелка рисуется как треугольник. yaw — угол поворота игрока.
+        // В Minecraft yaw=0 — юг (Z+), yaw=90 — запад (X-), yaw=-90 — восток (X+), yaw=180 — север (Z-).
+        // На карте ось X — вправо, ось Z — вниз. Поэтому переводим угол.
+        double radians = Math.toRadians(-yaw); // -yaw, чтобы стрелка смотрела правильно
+        int tipX = centerX + (int)(Math.sin(radians) * size * 2);
+        int tipY = centerY - (int)(Math.cos(radians) * size * 2);
+        int leftX = centerX + (int)(Math.sin(radians + 2.5) * size);
+        int leftY = centerY - (int)(Math.cos(radians + 2.5) * size);
+        int rightX = centerX + (int)(Math.sin(radians - 2.5) * size);
+        int rightY = centerY - (int)(Math.cos(radians - 2.5) * size);
+
+        // Рисуем треугольник (упрощённо — три линии через fill)
+        // В идеале нужно рисовать через Tessellator, но для простоты используем fill
+        fill(matrices, tipX - 1, tipY - 1, tipX + 1, tipY + 1, 0xFFFF0000);
+        fill(matrices, leftX - 1, leftY - 1, leftX + 1, leftY + 1, 0xFFFF0000);
+        fill(matrices, rightX - 1, rightY - 1, rightX + 1, rightY + 1, 0xFFFF0000);
+        // Соединяем линиями
+        drawLine(matrices, tipX, tipY, leftX, leftY, 0xFFFF0000);
+        drawLine(matrices, tipX, tipY, rightX, rightY, 0xFFFF0000);
+        drawLine(matrices, leftX, leftY, rightX, rightY, 0xFFFF0000);
+    }
+
+    private void drawLine(MatrixStack matrices, int x1, int y1, int x2, int y2, int color) {
+        int dx = Math.abs(x2 - x1);
+        int dy = Math.abs(y2 - y1);
+        int sx = x1 < x2 ? 1 : -1;
+        int sy = y1 < y2 ? 1 : -1;
+        int err = dx - dy;
+        while (true) {
+            fill(matrices, x1, y1, x1 + 1, y1 + 1, color);
+            if (x1 == x2 && y1 == y2) break;
+            int e2 = 2 * err;
+            if (e2 > -dy) { err -= dy; x1 += sx; }
+            if (e2 < dx) { err += dx; y1 += sy; }
         }
     }
 
@@ -140,7 +173,6 @@ public class MapScreen extends Screen {
     @Override
     public boolean mouseDragged(double mouseX, double mouseY, int button, double deltaX, double deltaY) {
         if (isDragging) {
-            // Учитываем зум при перемещении камеры
             cameraX -= (int) (deltaX / zoomLevel);
             cameraZ -= (int) (deltaY / zoomLevel);
             return true;
@@ -150,11 +182,10 @@ public class MapScreen extends Screen {
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double amount) {
-        // amount > 0 — колёсико вверх (приблизить), amount < 0 — вниз (отдалить)
         if (amount > 0) {
-            zoomLevel = Math.min(zoomLevel + 1, 10); // Максимум 10x
+            zoomLevel = Math.min(zoomLevel + 1, 10);
         } else if (amount < 0) {
-            zoomLevel = Math.max(zoomLevel - 1, 1); // Минимум 1x
+            zoomLevel = Math.max(zoomLevel - 1, 1);
         }
         return true;
     }
