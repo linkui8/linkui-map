@@ -115,41 +115,34 @@ public class MapScreen extends Screen {
     }
 
     private void drawArrow(MatrixStack matrices, int centerX, int centerY, float yaw, int size) {
-        // Стрелка рисуется как треугольник. yaw — угол поворота игрока.
-        // В Minecraft yaw=0 — юг (Z+), yaw=90 — запад (X-), yaw=-90 — восток (X+), yaw=180 — север (Z-).
-        // На карте ось X — вправо, ось Z — вниз. Поэтому переводим угол.
-        double radians = Math.toRadians(-yaw); // -yaw, чтобы стрелка смотрела правильно
-        int tipX = centerX + (int)(Math.sin(radians) * size * 2);
-        int tipY = centerY - (int)(Math.cos(radians) * size * 2);
-        int leftX = centerX + (int)(Math.sin(radians + 2.5) * size);
-        int leftY = centerY - (int)(Math.cos(radians + 2.5) * size);
-        int rightX = centerX + (int)(Math.sin(radians - 2.5) * size);
-        int rightY = centerY - (int)(Math.cos(radians - 2.5) * size);
+        // Сохраняем текущую матрицу
+        matrices.push();
+        // Переносим в центр стрелки
+        matrices.translate(centerX, centerY, 0);
+        // Поворачиваем на угол игрока (yaw в градусах, вокруг оси Z)
+        // В Minecraft yaw: 0 = юг (Z+), 90 = запад (X-), -90 = восток (X+), 180 = север (Z-)
+        // На карте ось X — вправо, ось Z — вниз. Поэтому поворот на -yaw.
+        matrices.multiply(net.minecraft.util.math.Vec3f.POSITIVE_Z.getDegreesQuaternion(-yaw));
 
-        // Рисуем треугольник (упрощённо — три линии через fill)
-        // В идеале нужно рисовать через Tessellator, но для простоты используем fill
-        fill(matrices, tipX - 1, tipY - 1, tipX + 1, tipY + 1, 0xFFFF0000);
-        fill(matrices, leftX - 1, leftY - 1, leftX + 1, leftY + 1, 0xFFFF0000);
-        fill(matrices, rightX - 1, rightY - 1, rightX + 1, rightY + 1, 0xFFFF0000);
-        // Соединяем линиями
-        drawLine(matrices, tipX, tipY, leftX, leftY, 0xFFFF0000);
-        drawLine(matrices, tipX, tipY, rightX, rightY, 0xFFFF0000);
-        drawLine(matrices, leftX, leftY, rightX, rightY, 0xFFFF0000);
-    }
+        Matrix4f matrix = matrices.peek().getModel();
+        Tessellator tessellator = Tessellator.getInstance();
+        BufferBuilder buffer = tessellator.getBuffer();
+        buffer.begin(7, VertexFormats.POSITION_COLOR);
 
-    private void drawLine(MatrixStack matrices, int x1, int y1, int x2, int y2, int color) {
-        int dx = Math.abs(x2 - x1);
-        int dy = Math.abs(y2 - y1);
-        int sx = x1 < x2 ? 1 : -1;
-        int sy = y1 < y2 ? 1 : -1;
-        int err = dx - dy;
-        while (true) {
-            fill(matrices, x1, y1, x1 + 1, y1 + 1, color);
-            if (x1 == x2 && y1 == y2) break;
-            int e2 = 2 * err;
-            if (e2 > -dy) { err -= dy; x1 += sx; }
-            if (e2 < dx) { err += dx; y1 += sy; }
-        }
+        // Размер стрелки
+        float s = size * 2.0f;
+
+        // Треугольник: вершина (0, -s), левый угол (-s*0.6, s*0.5), правый угол (s*0.6, s*0.5)
+        // Вершина (нос) — вверх (отрицательный Y)
+        buffer.vertex(matrix, 0, -s, 0).color(1.0f, 0.0f, 0.0f, 1.0f).next();
+        buffer.vertex(matrix, -s * 0.6f, s * 0.5f, 0).color(1.0f, 0.0f, 0.0f, 1.0f).next();
+        buffer.vertex(matrix, s * 0.6f, s * 0.5f, 0).color(1.0f, 0.0f, 0.0f, 1.0f).next();
+        // Замыкающая вершина (дублируем первую, чтобы треугольник закрылся)
+        buffer.vertex(matrix, 0, -s, 0).color(1.0f, 0.0f, 0.0f, 1.0f).next();
+
+        tessellator.draw();
+
+        matrices.pop();
     }
 
     @Override
