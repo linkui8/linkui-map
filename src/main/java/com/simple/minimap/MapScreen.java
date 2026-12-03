@@ -62,6 +62,7 @@ public class MapScreen extends Screen {
         int playerZ = playerPos.getZ();
 
         int blockSize = Math.max(1, (int) zoomLevel);
+        int size = blockSize + 1;
 
         for (Map.Entry<Long, Integer> entry : MapDataStorage.getAllBlocks().entrySet()) {
             long key = entry.getKey();
@@ -83,9 +84,9 @@ public class MapScreen extends Screen {
             float b = (color & 0xFF) / 255f;
             float a = ((color >> 24) & 0xFF) / 255f;
 
-            buffer.vertex(matrix, screenX, screenY + blockSize, 0).color(r, g, b, a).next();
-            buffer.vertex(matrix, screenX + blockSize, screenY + blockSize, 0).color(r, g, b, a).next();
-            buffer.vertex(matrix, screenX + blockSize, screenY, 0).color(r, g, b, a).next();
+            buffer.vertex(matrix, screenX, screenY + size, 0).color(r, g, b, a).next();
+            buffer.vertex(matrix, screenX + size, screenY + size, 0).color(r, g, b, a).next();
+            buffer.vertex(matrix, screenX + size, screenY, 0).color(r, g, b, a).next();
             buffer.vertex(matrix, screenX, screenY, 0).color(r, g, b, a).next();
         }
 
@@ -115,48 +116,32 @@ public class MapScreen extends Screen {
     }
 
     private void drawArrow(MatrixStack matrices, int centerX, int centerY, float yaw) {
-        double radians = Math.toRadians(-yaw + 180);
-        int s = 6;
+        matrices.push();
+        matrices.translate(centerX, centerY, 0);
+        matrices.multiply(net.minecraft.util.math.Vec3f.POSITIVE_Z.getDegreesQuaternion(-yaw));
 
-        int tipX = centerX + (int)(Math.sin(radians) * s);
-        int tipY = centerY - (int)(Math.cos(radians) * s);
-        int leftX = centerX + (int)(Math.sin(radians + 2.5) * s * 0.7);
-        int leftY = centerY - (int)(Math.cos(radians + 2.5) * s * 0.7);
-        int rightX = centerX + (int)(Math.sin(radians - 2.5) * s * 0.7);
-        int rightY = centerY - (int)(Math.cos(radians - 2.5) * s * 0.7);
+        Matrix4f matrix = matrices.peek().getModel();
+        Tessellator tessellator = Tessellator.getInstance();
+        BufferBuilder buffer = tessellator.getBuffer();
+        buffer.begin(7, VertexFormats.POSITION_COLOR);
 
-        int minX = Math.min(tipX, Math.min(leftX, rightX));
-        int maxX = Math.max(tipX, Math.max(leftX, rightX));
-        int minY = Math.min(tipY, Math.min(leftY, rightY));
-        int maxY = Math.max(tipY, Math.max(leftY, rightY));
+        float s = 12.0f;
 
-        int color = 0xFFFFFF00;
+        // Чёрная обводка
+        buffer.vertex(matrix, 0, -s - 2, 0).color(0, 0, 0, 1).next();
+        buffer.vertex(matrix, -s * 0.6f - 2, s * 0.5f + 2, 0).color(0, 0, 0, 1).next();
+        buffer.vertex(matrix, s * 0.6f + 2, s * 0.5f + 2, 0).color(0, 0, 0, 1).next();
+        buffer.vertex(matrix, 0, -s - 2, 0).color(0, 0, 0, 1).next();
 
-        for (int y = minY; y <= maxY; y++) {
-            int xStart = Integer.MAX_VALUE;
-            int xEnd = Integer.MIN_VALUE;
-            int[][] edges = {
-                {tipX, tipY, leftX, leftY},
-                {leftX, leftY, rightX, rightY},
-                {rightX, rightY, tipX, tipY}
-            };
-            for (int[] edge : edges) {
-                int x1 = edge[0], y1 = edge[1], x2 = edge[2], y2 = edge[3];
-                if ((y1 <= y && y2 >= y) || (y2 <= y && y1 >= y)) {
-                    if (y1 == y2) {
-                        xStart = Math.min(xStart, Math.min(x1, x2));
-                        xEnd = Math.max(xEnd, Math.max(x1, x2));
-                    } else {
-                        int x = x1 + (int)((double)(y - y1) * (x2 - x1) / (y2 - y1));
-                        xStart = Math.min(xStart, x);
-                        xEnd = Math.max(xEnd, x);
-                    }
-                }
-            }
-            if (xStart <= xEnd) {
-                fill(matrices, xStart, y, xEnd + 1, y + 1, color);
-            }
-        }
+        // Жёлтая стрелка
+        buffer.vertex(matrix, 0, -s, 0).color(1.0f, 1.0f, 0.0f, 1.0f).next();
+        buffer.vertex(matrix, -s * 0.6f, s * 0.5f, 0).color(1.0f, 1.0f, 0.0f, 1.0f).next();
+        buffer.vertex(matrix, s * 0.6f, s * 0.5f, 0).color(1.0f, 1.0f, 0.0f, 1.0f).next();
+        buffer.vertex(matrix, 0, -s, 0).color(1.0f, 1.0f, 0.0f, 1.0f).next();
+
+        tessellator.draw();
+
+        matrices.pop();
     }
 
     @Override
