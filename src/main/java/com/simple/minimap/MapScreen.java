@@ -115,13 +115,8 @@ public class MapScreen extends Screen {
     }
 
     private void drawArrow(MatrixStack matrices, int centerX, int centerY, float yaw, int size) {
-        // Сохраняем текущую матрицу
         matrices.push();
-        // Переносим в центр стрелки
         matrices.translate(centerX, centerY, 0);
-        // Поворачиваем на угол игрока (yaw в градусах, вокруг оси Z)
-        // В Minecraft yaw: 0 = юг (Z+), 90 = запад (X-), -90 = восток (X+), 180 = север (Z-)
-        // На карте ось X — вправо, ось Z — вниз. Поэтому поворот на -yaw.
         matrices.multiply(net.minecraft.util.math.Vec3f.POSITIVE_Z.getDegreesQuaternion(-yaw));
 
         Matrix4f matrix = matrices.peek().getModel();
@@ -129,16 +124,13 @@ public class MapScreen extends Screen {
         BufferBuilder buffer = tessellator.getBuffer();
         buffer.begin(7, VertexFormats.POSITION_COLOR);
 
-        // Размер стрелки
-        float s = size * 2.0f;
+        float s = 6.0f; // фиксированный размер, чтобы было видно
 
-        // Треугольник: вершина (0, -s), левый угол (-s*0.6, s*0.5), правый угол (s*0.6, s*0.5)
-        // Вершина (нос) — вверх (отрицательный Y)
-        buffer.vertex(matrix, 0, -s, 0).color(1.0f, 0.0f, 0.0f, 1.0f).next();
-        buffer.vertex(matrix, -s * 0.6f, s * 0.5f, 0).color(1.0f, 0.0f, 0.0f, 1.0f).next();
-        buffer.vertex(matrix, s * 0.6f, s * 0.5f, 0).color(1.0f, 0.0f, 0.0f, 1.0f).next();
-        // Замыкающая вершина (дублируем первую, чтобы треугольник закрылся)
-        buffer.vertex(matrix, 0, -s, 0).color(1.0f, 0.0f, 0.0f, 1.0f).next();
+        // Жёлтая стрелка (ярко-жёлтый, чтобы не сливаться с фоном)
+        buffer.vertex(matrix, 0, -s, 0).color(1.0f, 1.0f, 0.0f, 1.0f).next();
+        buffer.vertex(matrix, -s * 0.6f, s * 0.5f, 0).color(1.0f, 1.0f, 0.0f, 1.0f).next();
+        buffer.vertex(matrix, s * 0.6f, s * 0.5f, 0).color(1.0f, 1.0f, 0.0f, 1.0f).next();
+        buffer.vertex(matrix, 0, -s, 0).color(1.0f, 1.0f, 0.0f, 1.0f).next();
 
         tessellator.draw();
 
